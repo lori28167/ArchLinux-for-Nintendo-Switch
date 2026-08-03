@@ -1,104 +1,112 @@
-# archswitch — Arch Linux ARM su Nintendo Switch (bootstack Switchroot)
+[🇮🇹 Italiano](README.it.md) | 🇬🇧 English
 
-Toolkit per costruire un rootfs **Arch Linux ARM** da abbinare al bootstack
-Linux-for-Tegra che il progetto [Switchroot](https://wiki.switchroot.org/)
-già mantiene (Hekate → ATF → U-Boot → kernel Tegra X1 4.9.140-l4t + device
-tree + firmware). Non riscrive kernel/bootloader: li riusa così come sono
-da una release ufficiale Switchroot, sostituendo lo userspace Ubuntu con
-Arch Linux ARM + KDE Plasma.
+# archswitch — Arch Linux ARM on Nintendo Switch (Switchroot bootstack)
 
-Struttura reale confermata leggendo direttamente (via `debugfs`, senza
-bisogno di root/loop-mount) l'archivio
-`theofficialgman-kubuntu-noble-5.1.2-2026-05-13.7z` da
-[download.switchroot.org](https://download.switchroot.org/) — non assunta
-a priori. Vedi [Cosa c'è dentro](#cosa-cè-dentro-davvero) per i dettagli.
+A toolkit to build an **Arch Linux ARM** rootfs paired with the
+Linux-for-Tegra bootstack already maintained by the
+[Switchroot](https://wiki.switchroot.org/) project (Hekate → ATF → U-Boot
+→ Tegra X1 kernel 4.9.140-l4t + device tree + firmware). It does not
+rewrite the kernel or bootloader: it reuses them as-is from an official
+Switchroot release, swapping the Ubuntu userspace for Arch Linux ARM +
+KDE Plasma.
 
-## Cosa NON fa questo progetto
+The real layout described below was confirmed by directly reading (via
+`debugfs`, no root/loop-mount needed) the archive
+`theofficialgman-kubuntu-noble-5.1.2-2026-05-13.7z` from
+[download.switchroot.org](https://download.switchroot.org/) — not assumed
+up front. See [What's actually inside](#whats-actually-inside) for
+details.
 
-- Non compila un kernel Linux da zero: riusa kernel/moduli/firmware già
-  pubblicati da Switchroot.
-- Non scrive nulla direttamente sulla SD card o sulla console: produce un
-  output (`build/output/`) che copi tu stesso sulla SD.
-- Non è stato testato su hardware reale da chi ha scritto questi script:
-  la verifica del boot è a tuo carico. Vedi [Limiti noti](#limiti-noti) e
-  [Se qualcosa non parte](#se-qualcosa-non-parte).
+## What this project does NOT do
 
-## Cosa c'è dentro davvero
+- It does not compile a Linux kernel from scratch: it reuses
+  kernel/modules/firmware already published by Switchroot.
+- It does not write anything directly to an SD card or the console: it
+  produces an output (`build/output/`) that you copy to the SD yourself.
+- It has not been tested on real hardware by whoever wrote these scripts:
+  verifying the boot is on you. See [Known limitations](#known-limitations)
+  and [If something doesn't boot](#if-something-doesnt-boot).
 
-Analizzando l'archivio Switchroot è emerso un layout diverso da quanto si
-poteva assumere leggendo solo la documentazione generale:
+## What's actually inside
 
-- **Nessun payload binario condiviso "l4t.bin"**: ogni distro ha una
-  propria cartella (`switchroot/<nome>/`) con `bl31.bin` (ATF), `bl33.bin`
-  (U-Boot), `boot.scr` (script U-Boot), `initramfs`, `nx-plat.dtimg`
-  (device tree Tegra X1) e `uImage` (kernel, wrapping U-Boot). Sono file
-  agnostici alla distro userspace: li copiamo così come sono nella nostra
-  cartella `switchroot/archarm/`.
-- Il file ini di Hekate usa `boot_prefixes=`, non un `payload=` condiviso.
-- **Kernel: 4.9.140-l4t** (non una versione più recente: il "5.1.2" nel
-  nome dell'archivio è la versione del build system Switchroot, non del
-  kernel Linux).
-- Il rootfs Ubuntu completo è distribuito come immagine ext4 grezza
-  splittata in `switchroot/install/l4t.00`/`l4t.01` (limite 4GB per file
-  su FAT32): la ricostruiamo e ne leggiamo moduli/firmware con `debugfs`,
-  senza bisogno di root o loop-mount.
-- **Il firmware WiFi/Bluetooth (Broadcom BCM4356A3) è già incluso
-  genericamente** da Switchroot stesso (`brcmfmac4356A3-pcie.bin`,
-  `BCM4356A3.hcd`, `nvram.txt`): **non serve estrarlo dalla tua console**,
-  a differenza di quanto capita con altri metodi di porting. Lo script
-  `files/extract-console-firmware.sh` resta come fallback opzionale nel
-  caso il firmware generico dia problemi sul tuo specifico esemplare.
-- **GPU: stack proprietario NVIDIA Tegra**, non mesa/nouveau open source.
-  Stesso stack binario usato dai Jetson NVIDIA (kernel driver `nvgpu` +
-  librerie `libEGL_nvidia`/`libGLES*_nvidia`/`libnvrm*` del 2019). Vedi
-  [GPU: cosa è stato portato](#gpu-cosa-è-stato-portato-e-cosa-è-a-rischio).
+Analyzing the Switchroot archive revealed a layout different from what
+you'd assume by only reading the general documentation:
 
-## Prerequisiti
+- **No shared "l4t.bin" payload binary**: each distro has its own folder
+  (`switchroot/<name>/`) with `bl31.bin` (ATF), `bl33.bin` (U-Boot),
+  `boot.scr` (U-Boot script), `initramfs`, `nx-plat.dtimg` (Tegra X1
+  device tree) and `uImage` (kernel, U-Boot-wrapped). These files are
+  agnostic to the userspace distro: we copy them as-is into our own
+  `switchroot/archarm/` folder.
+- Hekate's ini file uses `boot_prefixes=`, not a shared `payload=`.
+- **Kernel: 4.9.140-l4t** (not a newer version: the "5.1.2" in the archive
+  name is the Switchroot build system version, not the Linux kernel
+  version).
+- The full Ubuntu rootfs is distributed as a raw ext4 image split into
+  `switchroot/install/l4t.00`/`l4t.01` (4GB-per-file FAT32 limit): we
+  reassemble it and read modules/firmware from it with `debugfs`, without
+  needing root or a loop mount.
+- **WiFi/Bluetooth firmware (Broadcom BCM4356A3) is already included
+  generically** by Switchroot itself (`brcmfmac4356A3-pcie.bin`,
+  `BCM4356A3.hcd`, `nvram.txt`): **you don't need to extract it from your
+  own console**, unlike what other porting methods require. The
+  `files/extract-console-firmware.sh` script remains as an optional
+  fallback in case the generic firmware misbehaves on your specific unit.
+- **GPU: proprietary NVIDIA Tegra stack**, not open-source mesa/nouveau.
+  The same binary stack used on NVIDIA Jetson boards (kernel driver
+  `nvgpu` + `libEGL_nvidia`/`libGLES*_nvidia`/`libnvrm*` libraries, dated
+  2019). See
+  [GPU: what was ported and what's at risk](#gpu-what-was-ported-and-whats-at-risk).
 
-- Questo host: Arch Linux x86_64 con `arch-chroot`, `bsdtar`, `parted`,
-  `mkfs.ext4`/`mkfs.vfat`, `p7zip`, `qemu-user-static` (+ `qemu-user-static-binfmt`),
-  `debugfs` (pacchetto `e2fsprogs`).
-- Una Switch già avviabile in Hekate/CFW (nel tuo caso: modchip hardware
-  installato — il modo in cui inietti il payload Hekate non cambia nulla
-  di quanto segue).
-- Una SD card con almeno ~16 GB liberi.
-- Connessione internet sull'host di build (i download superano i 2,5 GB
-  complessivi: ~600 MB rootfs Arch + ~2,3 GB archivio kernel Switchroot).
+## Prerequisites
 
-## 1. Trova l'URL del pacchetto kernel Switchroot
+- This build host: Arch Linux x86_64 with `arch-chroot`, `bsdtar`,
+  `parted`, `mkfs.ext4`/`mkfs.vfat`, `p7zip`, `qemu-user-static` (+
+  `qemu-user-static-binfmt`), `debugfs` (`e2fsprogs` package).
+  Alternatively you can use the
+  [automated GitHub Actions build](#automated-build-via-github-actions),
+  which runs inside an Arch container and needs none of this setup.
+- A Switch that already boots into Hekate/CFW (in the original author's
+  case: a hardware modchip — how you inject the Hekate payload doesn't
+  change anything below).
+- An SD card with at least ~16 GB free.
+- Internet access on the build host (downloads add up to over 2.5 GB:
+  ~600 MB Arch rootfs + ~2.3 GB Switchroot kernel archive).
+
+## 1. Find the Switchroot kernel package URL
 
 ```bash
 export SWITCHROOT_KERNEL_PKG_URL="https://download.switchroot.org/ubuntu-noble/theofficialgman-kubuntu-noble-5.1.2-2026-05-13.7z"
 ```
 
-Per controllare se esiste una release più recente:
-<https://download.switchroot.org/ubuntu-noble/> (o `ubuntu-jammy`,
-`fedora-42`: qualunque distro va bene, ci serve solo il bootstack).
+To check for a newer release:
+<https://download.switchroot.org/ubuntu-noble/> (or `ubuntu-jammy`,
+`fedora-42`: any distro works, we only need the bootstack).
 
-## 2. Esegui la build
+## 2. Run the build
 
 ```bash
 cd ~/archswitch
 ./scripts/build.sh
 ```
 
-Chiede conferma esplicita prima dei due download pesanti. Puoi anche
-eseguire solo alcuni step (utile dopo aver corretto qualcosa):
+It asks for explicit confirmation before the two large downloads. You can
+also run only specific steps (handy after fixing something):
 
 ```bash
 ./scripts/build.sh 05 06 08 07
 ```
 
-Ordine reale degli step: `00` tool host, `01` rootfs Arch, `02` kernel/GPU
-Switchroot, `03` bootstrap chroot, `04` userspace (Plasma), `05` kernel,
-`06` config Switch (fstab, joycond), `08` stack GPU, `07` impacchettamento
-finale (va per ultimo: include tutto quello installato negli step precedenti).
+Real step order: `00` host tools, `01` Arch rootfs, `02` Switchroot
+kernel/GPU, `03` chroot bootstrap, `04` userspace (Plasma), `05` kernel,
+`06` Switch config (fstab, joycond), `08` GPU stack, `07` final packaging
+(runs last: it bundles everything installed by the previous steps).
 
 Output in `build/output/`:
 
 ```
 output/
-├── rootfs.tar.gz              # contenuto della partizione ext4 di root
+├── rootfs.tar.gz              # content of the ext4 root partition
 ├── boot/
 │   ├── bootloader/ini/archarm.ini
 │   └── switchroot/archarm/
@@ -107,21 +115,59 @@ output/
 └── docs/extract-console-firmware.sh
 ```
 
-## 3. Prepara la SD card
+## Automated build via GitHub Actions
 
-Schema partizioni Switchroot:
+If you don't have (or don't want to use) an Arch Linux machine, the
+[`.github/workflows/build.yml`](.github/workflows/build.yml) workflow runs
+the whole pipeline inside a privileged Arch Linux container hosted on a
+GitHub `ubuntu-latest` runner — no Arch host needed, the container
+provides `pacman`/`arch-chroot`/`debugfs` on its own.
 
-| Partizione | Filesystem | Label      | Contenuto |
-|-----------|------------|------------|-----------|
-| p1        | FAT32      | `hos_data` | File Hekate/CFW esistenti + `bootloader/`, `switchroot/` |
-| p2        | ext4       | `SWR-ARCH` | Rootfs Arch Linux ARM |
+To run it:
 
-Se la SD è già impostata per altre distro L4T, basta aggiungere una nuova
-partizione ext4 per Arch e il file ini, senza toccare le altre.
+1. Go to the repository's **Actions** tab (after forking/pushing it to
+   your own GitHub).
+2. Select the **"Build Arch Linux ARM image for Nintendo Switch"**
+   workflow.
+3. Click **"Run workflow"**, optionally updating the Switchroot archive
+   URL if a newer release exists at
+   <https://download.switchroot.org/>.
+4. Once it finishes, download the **`archswitch-output`** artifact
+   (`rootfs.tar.gz` + `boot/` folder) from the run page — it's exactly the
+   same output a local build produces, continue from
+   [3. Prepare the SD card](#3-prepare-the-sd-card).
+
+**Before you run it:**
+
+- It's **manual only** (`workflow_dispatch`): it doesn't run on pushes,
+  because it downloads several GB and can take a few hours.
+- Package installation (KDE Plasma, `egl-wayland`, etc.) happens under
+  `qemu-user-static` emulation, much slower than a native install: **the
+  build can take hours, not minutes**. GitHub provides generous but not
+  unlimited free Linux runner minutes on public repos: check your
+  plan/usage if the build fails on timeout or quota.
+- No `binfmt_misc`/`docker/setup-qemu-action` setup is needed: every
+  `arch-chroot` invocation in these scripts explicitly passes
+  `qemu-aarch64-static` as the interpreter, so the whole emulated process
+  tree works even without kernel-level binfmt registration.
+- The workflow also uploads logs (`build/logs/`) as a separate artifact,
+  useful for debugging if a step fails partway through.
+
+## 3. Prepare the SD card
+
+Switchroot partition scheme:
+
+| Partition | Filesystem | Label      | Content |
+|-----------|------------|------------|---------|
+| p1        | FAT32      | `hos_data` | Existing Hekate/CFW files + `bootloader/`, `switchroot/` |
+| p2        | ext4       | `SWR-ARCH` | Arch Linux ARM rootfs |
+
+If the SD card is already set up for other L4T distros, just add a new
+ext4 partition for Arch and the ini file, without touching the others.
 
 ```bash
-# ATTENZIONE: sostituisci /dev/sdX con il device reale della SD. Verifica
-# SEMPRE con `lsblk` prima di scrivere.
+# WARNING: replace /dev/sdX with the actual SD card device. ALWAYS check
+# with `lsblk` before writing.
 lsblk
 
 sudo mkfs.ext4 -L SWR-ARCH /dev/sdX2
@@ -139,84 +185,88 @@ sudo cp -r build/output/boot/switchroot/archarm/. /mnt/hos_data/switchroot/archa
 sudo umount /mnt/hos_data
 ```
 
-## 4. Primo avvio
+## 4. First boot
 
-1. Hekate → menu distro L4T → "Arch Linux ARM".
-2. Login: `alarm`/`alarm` oppure `root`/`root`. **Cambia subito le
-   password** (`passwd`).
-3. Verifica:
+1. Hekate → L4T distro menu → "Arch Linux ARM".
+2. Login: `alarm`/`alarm` or `root`/`root`. **Change the passwords
+   immediately** (`passwd`).
+3. Sanity checks:
    ```bash
-   uname -a   # deve mostrare 4.9.140-l4t
+   uname -a   # should show 4.9.140-l4t
    dmesg | grep -iE 'brcm|joycon|tegra|nvgpu'
    systemctl status NetworkManager sddm joycond
    ```
 
-## GPU: cosa è stato portato e cosa è a rischio
+## GPU: what was ported and what's at risk
 
-Su richiesta esplicita, oltre al kernel driver `nvgpu` (già nei moduli
-installati da `05`), lo step `08` porta anche lo stack userspace
-proprietario NVIDIA Tegra estratto dall'immagine Ubuntu (pacchetti
-`nvidia-l4t-core`/`3d-core`/`x11`/`wayland`):
+At the original author's explicit request, on top of the `nvgpu` kernel
+driver (already in the modules installed by `05`), step `08` also ports
+the proprietary NVIDIA Tegra userspace stack extracted from the Ubuntu
+image (`nvidia-l4t-core`/`3d-core`/`x11`/`wayland` packages):
 
-- Librerie in `/usr/lib/tegra` e `/usr/lib/tegra-egl`, registrate nel
-  linker dinamico via `/etc/ld.so.conf.d/nvidia-tegra.conf`.
-- Vendor EGL/GLES via **glvnd** (`/usr/share/glvnd/egl_vendor.d/10_nvidia.json`)
-  e ICD Vulkan (`/etc/vulkan/icd.d/nvidia_icd.json`): meccanismo standard,
-  gli stessi file usati da Ubuntu, copiati as-is (i percorsi delle librerie
-  al loro interno sono nomi relativi, non hardcoded a percorsi Debian).
-  Vedi [Il "come" tecnico](#il-come-tecnico-per-chi-vuole-debuggare).
-- Moduli Xorg (`nvidia_drv.so`, `libglxserver_nvidia.so`) come fallback
-  per una sessione X11.
-- Pacchetto Arch ufficiale `egl-wayland` per il protocollo di glue
-  Wayland/EGLStream, al posto del binario Ubuntu originale (più recente,
-  meglio integrato con lo stack Wayland corrente di Arch).
+- Libraries in `/usr/lib/tegra` and `/usr/lib/tegra-egl`, registered with
+  the dynamic linker via `/etc/ld.so.conf.d/nvidia-tegra.conf`.
+- EGL/GLES vendor registration via **glvnd**
+  (`/usr/share/glvnd/egl_vendor.d/10_nvidia.json`) and a Vulkan ICD
+  (`/etc/vulkan/icd.d/nvidia_icd.json`): a standard mechanism, the same
+  files Ubuntu uses, copied as-is (the library paths inside them are bare
+  relative names, not hardcoded to Debian paths). See
+  [The technical "how"](#the-technical-how-for-debugging).
+- Xorg modules (`nvidia_drv.so`, `libglxserver_nvidia.so`) as a fallback
+  for an X11 session.
+- Arch's official `egl-wayland` package for the Wayland/EGLStream glue
+  protocol, instead of the original Ubuntu binary (newer, better
+  integrated with Arch's current Wayland stack).
 
-**Non verificato**: questo stack NVIDIA Tegra risale al 2019 ed è basato
-su **EGLStream**, non su GBM (a differenza delle GPU NVIDIA desktop
-moderne). Se la versione di KWin pacchettizzata oggi da Arch non ha (più)
-il backend EGLStream attivo, la sessione Wayland di Plasma potrebbe non
-accelerare o non partire proprio. Non ho hardware su cui verificarlo.
+**Not verified**: this NVIDIA Tegra stack dates back to 2019 and is based
+on **EGLStream**, not GBM (unlike modern desktop NVIDIA GPUs). If the
+KWin version currently packaged by Arch no longer has the EGLStream
+backend enabled, Plasma's Wayland session might fail to accelerate, or
+not start at all. There is no hardware available to verify this.
 
-**Se la sessione grafica non parte**: da una TTY (Ctrl+Alt+F2 o simile,
-oppure SSH):
+**If the graphical session doesn't start**: from a TTY (Ctrl+Alt+F2 or
+similar, or SSH):
 ```bash
-# Rollback rapido a software rendering (llvmpipe):
+# Quick rollback to software rendering (llvmpipe):
 sudo rm /etc/ld.so.conf.d/nvidia-tegra.conf
 sudo rm /usr/share/glvnd/egl_vendor.d/10_nvidia.json
 sudo ldconfig
 sudo systemctl restart sddm
 ```
-oppure, per un test rapido senza disinstallare nulla:
+or, for a quick test without uninstalling anything:
 ```bash
 LIBGL_ALWAYS_SOFTWARE=1 startplasma-wayland
 ```
-In alternativa prova una sessione X11 da SDDM (i moduli Xorg NVIDIA sono
-comunque installati).
+Alternatively, try an X11 session from SDDM (the NVIDIA Xorg modules are
+installed either way).
 
-### Il "come" tecnico (per chi vuole debuggare)
+### The technical "how" (for debugging)
 
-- `libEGL_nvidia.so.0` e affini sono in `/usr/lib/tegra-egl`; le loro
-  dipendenze (`libnvrm.so`, `libnvdc.so`, `libnvgbm.so`, ecc.) in
-  `/usr/lib/tegra`. Entrambe le directory devono comparire in
-  `ldconfig -p`; verificalo con `ldconfig -p | grep nvidia` dopo il boot.
-- Due file presenti nel manifest dpkg originale ma assenti nell'immagine
-  reale (`libdrm_nvdc.so` e una copia di `libdrm.so.2` sotto `tegra/`) non
-  sono stati portati: probabilmente rimossi a monte per evitare conflitti
-  con `libdrm2` di sistema. Se emergono problemi di rendering DRM/KMS,
-  è il primo posto da controllare.
+- `libEGL_nvidia.so.0` and friends live in `/usr/lib/tegra-egl`; their
+  dependencies (`libnvrm.so`, `libnvdc.so`, `libnvgbm.so`, etc.) in
+  `/usr/lib/tegra`. Both directories must show up in `ldconfig -p`; check
+  with `ldconfig -p | grep nvidia` after boot.
+- Two files listed in the original dpkg manifest but absent from the real
+  image (`libdrm_nvdc.so` and a copy of `libdrm.so.2` under `tegra/`) were
+  not ported: likely dropped upstream to avoid conflicts with the system
+  `libdrm2`. If DRM/KMS rendering issues show up, this is the first place
+  to check.
 
-## Limiti noti
+## Known limitations
 
-- **Audio/USB/risparmio energetico**: stato variabile secondo la versione
-  del kernel Switchroot riusato (4.9.140-l4t): verificalo tu stesso.
-- **joycond**: la build via AUR dentro l'emulazione qemu può fallire o
-  essere lenta; lo script segnala l'errore senza bloccare il resto della
-  build. Reinstallabile dalla console con `yay -S joycond`.
-- **GPU**: vedi sezione dedicata sopra.
+- **Audio/USB/power management**: status varies depending on the reused
+  Switchroot kernel version (4.9.140-l4t): verify it yourself.
+- **joycond**: the AUR build inside qemu emulation can fail or be slow;
+  the script reports the error without blocking the rest of the build.
+  Reinstallable from the console with `yay -S joycond`.
+- **GPU**: see the dedicated section above.
+- **GitHub Actions build**: experimental, much slower than a local build
+  due to emulation; use it if you don't have an Arch host available, not
+  as the primary method if you can avoid it.
 
-## Se qualcosa non parte
+## If something doesn't boot
 
-Non potendo testare io stesso sull'hardware, se qualcosa non si avvia:
-salva una foto dello schermo/eventuale log seriale e riportami l'errore
-esatto — da lì correggiamo lo script responsabile invece di rifare la
-build alla cieca.
+Since there's no way to test this on real hardware from here, if
+something doesn't boot: save a photo of the screen and/or any serial log
+and report back the exact error — from there we can fix the responsible
+script instead of rebuilding blind.

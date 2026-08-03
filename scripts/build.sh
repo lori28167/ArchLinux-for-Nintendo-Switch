@@ -7,9 +7,12 @@
 #   ./scripts/build.sh 03 04 05                          # solo step scelti
 #   SWITCHROOT_KERNEL_PKG_URL="https://..." ./scripts/build.sh
 #
-# Alcuni step richiedono root (bootstrap/chroot/packaging): lo script
-# chiama sudo internamente step per step, non richiede di essere lanciato
-# per intero come root.
+# Alcuni step richiedono root (bootstrap/chroot/packaging): lo script usa
+# as_root (config.sh) step per step, non richiede di essere lanciato per
+# intero come root né come utente normale.
+#
+# ARCHSWITCH_ASSUME_YES=1 salta le conferme interattive dei download (usato
+# dalla CI GitHub Actions, dove non c'è un terminale).
 
 set -euo pipefail
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -19,6 +22,10 @@ mkdir -p "$LOG_DIR"
 
 confirm() {
     local prompt="$1"
+    if [[ "${ARCHSWITCH_ASSUME_YES:-0}" == "1" ]]; then
+        echo "${prompt} [y/N] y   (auto-confermato: ARCHSWITCH_ASSUME_YES=1)"
+        return 0
+    fi
     read -rp "${prompt} [y/N] " reply
     [[ "$reply" =~ ^[Yy]$ ]]
 }
@@ -34,7 +41,7 @@ run_step() {
     echo "########################################################"
 
     if [[ "$needs_root" == "root" ]]; then
-        sudo -A bash "$script" 2>&1 | tee "$log"
+        as_root bash "$script" 2>&1 | tee "$log"
     else
         bash "$script" 2>&1 | tee "$log"
     fi

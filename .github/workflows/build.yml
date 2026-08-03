@@ -1,0 +1,81 @@
+name: Build Arch Linux ARM image for Nintendo Switch
+
+# Manual trigger only: this build downloads several GB and can take hours
+# under QEMU user-mode emulation (KDE Plasma install for aarch64 running on
+# an x86_64 runner). Not something we want to fire on every push.
+on:
+  workflow_dispatch:
+    inputs:
+      switchroot_kernel_pkg_url:
+        description: >-
+          URL of a Switchroot L4T release archive (.7z) from
+          https://download.switchroot.org/ (any distro variant works: we
+          only reuse the shared bootstack/kernel/GPU blobs from it, not its
+          userspace). Check the download page for a newer release before
+          running — this default may go stale.
+        required: true
+        default: "https://download.switchroot.org/ubuntu-noble/theofficialgman-kubuntu-noble-5.1.2-2026-05-13.7z"
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    # QEMU-emulated pacman transactions (KDE Plasma, egl-wayland, etc.) are
+    # slow. Generous timeout so a big build doesn't get killed halfway.
+    timeout-minutes: 300
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Free disk space on the runner
+        run: |
+          echo "Disk space before cleanup:"
+          df -h /
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc \
+            /opt/hostedtoolcache /usr/local/.ghcup /usr/lib/jvm /opt/az \
+            /usr/local/share/powershell /usr/local/share/chromium \
+            2>/dev/null || true
+          docker image prune --all --force || true
+          echo "Disk space after cleanup:"
+          df -h /
+
+      - name: Build rootfs + boot payload inside a privileged Arch Linux container
+        env:
+          SWITCHROOT_KERNEL_PKG_URL: ${{ inputs.switchroot_kernel_pkg_url }}
+        run: |
+          # We build inside an official archlinux container (not on the
+          # ubuntu-latest host itself) because 00_check_host_tools.sh and
+          # arch-chroot expect a pacman-based host. --privileged is needed
+          # for the mount/chroot operations used to enter the aarch64
+          # rootfs under qemu-aarch64-static. No binfmt_misc setup is
+          # needed: every arch-chroot invocation in these scripts already
+          # prefixes the target binary with the static qemu interpreter
+          # explicitly, so the whole emulated process tree works without
+          # any kernel-level binfmt registration.
+          docker run --rm --privileged \
+            -e SWITCHROOT_KERNEL_PKG_URL \
+            -e ARCHSWITCH_ASSUME_YES=1 \
+            -v "${{ github.workspace }}:/workspace" \
+            -w /workspace \
+            archlinux:latest \
+            bash -c "pacman -Syu --noconfirm && ./scripts/build.sh"
+
+      - name: Upload build output (rootfs.tar.gz + boot/)
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: archswitch-output
+          path: build/output/
+          if-no-files-found: warn
+          retention-days: 14
+
+      - name: Upload build logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: archswitch-logs
+          path: build/logs/
+          if-no-files-found: warn
+          retention-days: 14

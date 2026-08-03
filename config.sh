@@ -50,3 +50,16 @@ HEKATE_BOOT_PREFIX="switchroot/archarm/"
 DE_PACKAGES="plasma-meta sddm konsole dolphin"
 
 mkdir -p "$DOWNLOAD_DIR" "$ROOTFS_DIR" "$KERNEL_EXTRACT_DIR" "$OUTPUT_DIR" "$LOG_DIR"
+
+# --- Helper privilegi ---
+# Esegue il comando dato come root: se siamo già root (es. dentro il
+# container Arch usato dalla CI di GitHub Actions) esegue direttamente,
+# altrimenti usa sudo (con SUDO_ASKPASS se impostato, per l'uso interattivo
+# su una macchina di sviluppo desktop).
+as_root() {
+    if [[ "$(id -u)" -eq 0 ]]; then
+        "$@"
+    else
+        sudo -A "$@"
+    fi
+}

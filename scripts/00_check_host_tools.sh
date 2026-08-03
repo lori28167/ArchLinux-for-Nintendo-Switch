@@ -34,8 +34,8 @@ fi
 
 if [[ ${#missing_pacman_pkgs[@]} -gt 0 ]]; then
     echo "--> Pacchetti pacman mancanti: ${missing_pacman_pkgs[*]}"
-    echo "    Installo con: sudo pacman -S --needed ${missing_pacman_pkgs[*]}"
-    sudo pacman -S --needed --noconfirm "${missing_pacman_pkgs[@]}"
+    echo "    Installo con: pacman -S --needed ${missing_pacman_pkgs[*]}"
+    as_root pacman -S --needed --noconfirm "${missing_pacman_pkgs[@]}"
 fi
 
 # Verifica finale che qemu-aarch64-static sia registrato in binfmt_misc e
