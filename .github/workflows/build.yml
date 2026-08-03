@@ -29,6 +29,17 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
+      - name: Set up QEMU (register binfmt_misc for aarch64 on the runner kernel)
+        # arch-chroot invocations in scripts/04+ run aarch64 binaries without
+        # an explicit qemu-aarch64-static prefix, relying on binfmt_misc to
+        # transparently redirect the exec(). That registration lives in the
+        # host kernel, not per-container, so it must be done once here before
+        # the privileged build container starts (same pattern Docker's
+        # official multi-arch/buildx guides use).
+        uses: docker/setup-qemu-action@v3
+        with:
+          platforms: arm64
+
       - name: Free disk space on the runner
         run: |
           echo "Disk space before cleanup:"
@@ -49,11 +60,9 @@ jobs:
           # ubuntu-latest host itself) because 00_check_host_tools.sh and
           # arch-chroot expect a pacman-based host. --privileged is needed
           # for the mount/chroot operations used to enter the aarch64
-          # rootfs under qemu-aarch64-static. No binfmt_misc setup is
-          # needed: every arch-chroot invocation in these scripts already
-          # prefixes the target binary with the static qemu interpreter
-          # explicitly, so the whole emulated process tree works without
-          # any kernel-level binfmt registration.
+          # rootfs under qemu-aarch64-static, and to let the container see
+          # the binfmt_misc registration done in the "Set up QEMU" step
+          # above (that registration lives in the runner's host kernel).
           docker run --rm --privileged \
             -e SWITCHROOT_KERNEL_PKG_URL \
             -e ARCHSWITCH_ASSUME_YES=1 \
