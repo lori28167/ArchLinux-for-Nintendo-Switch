@@ -1,0 +1,8 @@
+# Regole udev per Joy-Con / Pro Controller Nintendo (vendor id 057e) via
+# Bluetooth: garantiscono accesso in lettura/scrittura al gruppo "input"
+# senza bisogno di root. joycond porta con sé proprie regole equivalenti:
+# questo file resta come fallback esplicito nel caso in cui il pacchetto
+# AUR non le installi correttamente.
+
+KERNEL=="hidraw*", ATTRS{idVendor}=="057e", MODE="0664", GROUP="input", TAG+="uaccess"
+SUBSYSTEM=="input", ATTRS{idVendor}=="057e", MODE="0664", GROUP="input", TAG+="uaccess"

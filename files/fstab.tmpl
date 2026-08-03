@@ -1,0 +1,7 @@
+# /etc/fstab: informazioni statiche sui filesystem.
+#
+# Schema Switchroot L4T: un'unica partizione ext4 di root, identificata per
+# label (più robusto del path /dev/mmcblkXpY, che può cambiare).
+#
+# <file system>          <mount point>   <type>  <options>           <dump>  <pass>
+LABEL=__ROOTFS_PART_LABEL__   /           ext4    defaults,noatime    0       1

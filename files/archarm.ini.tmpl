@@ -1,0 +1,21 @@
+; File ini per il menu boot di Hekate: va copiato in
+;   <FAT32 hos_data>/bootloader/ini/archarm.ini
+;
+; Formato confermato leggendo bootloader/ini/L4T-noble.ini e
+; switchroot/ubuntu-noble/README_CONFIG.txt dalla release ufficiale
+; Switchroot theofficialgman-kubuntu-noble (2026-05-13): non esiste un
+; payload binario condiviso "l4t.bin" — ogni distro ha una propria
+; cartella (bl31.bin, bl33.bin, boot.scr, initramfs, nx-plat.dtimg,
+; uImage) referenziata da "boot_prefixes=".
+;
+; Regole di sintassi Hekate:
+;   - i commenti iniziano con ";" (mai "#")
+;   - nessuna riga vuota tra le chiavi di uno stesso blocco
+;   - "l4t=1" e "boot_prefixes=" sono obbligatori
+
+[Arch Linux ARM]
+l4t=1
+boot_prefixes=/__HEKATE_BOOT_PREFIX__
+id=__HEKATE_ENTRY_ID__
+r2p_action=self
+bootargs_extra=
