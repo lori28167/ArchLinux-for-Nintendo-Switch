@@ -38,6 +38,24 @@ if [[ ${#missing_pacman_pkgs[@]} -gt 0 ]]; then
     as_root pacman -S --needed --noconfirm "${missing_pacman_pkgs[@]}"
 fi
 
+# Su un host desktop normale, systemd-binfmt.service (avviato da systemd al
+# boot) applica già /usr/lib/binfmt.d/qemu-aarch64-static.conf. Dentro un
+# container --privileged (es. la CI GitHub Actions, dove non gira systemd)
+# nessuno lo fa: e dal kernel 6.7 in poi binfmt_misc è "mount-namespace
+# aware", quindi anche una registrazione fatta sull'host non è visibile in un
+# nuovo container. La registriamo quindi a mano, riusando alla lettera il
+# file .conf spedito dal pacchetto (nessun magic byte scritto qui a mano).
+if [[ ! -e /proc/sys/fs/binfmt_misc/qemu-aarch64 ]] && [[ "$(id -u)" -eq 0 ]]; then
+    echo "--> qemu-aarch64 non registrato: provo la registrazione manuale (systemd-binfmt non attivo?)"
+    mountpoint -q /proc/sys/fs/binfmt_misc 2>/dev/null || \
+        mount -t binfmt_misc binfmt_misc /proc/sys/fs/binfmt_misc 2>/dev/null || true
+    for conf in /usr/lib/binfmt.d/qemu-aarch64-static.conf /etc/binfmt.d/qemu-aarch64-static.conf; do
+        [[ -f "$conf" ]] || continue
+        grep -vE '^\s*(#|$)' "$conf" > /proc/sys/fs/binfmt_misc/register 2>/dev/null \
+            && echo "--> Registrato da ${conf}" && break
+    done
+fi
+
 # Verifica finale che qemu-aarch64-static sia registrato in binfmt_misc e
 # funzionante (flag F = fix_binary, il file viene letto una volta e tenuto
 # in memoria: necessario perché verrà copiato dentro il chroot).
