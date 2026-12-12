@@ -41,7 +41,7 @@ run_step() {
     echo "########################################################"
 
     if [[ "$needs_root" == "root" ]]; then
-        as_root env "ARCHSWITCH_PROFILE=$ARCHSWITCH_PROFILE" bash "$script" 2>&1 | tee "$log"
+        as_root bash "$script" 2>&1 | tee "$log"
     else
         bash "$script" 2>&1 | tee "$log"
     fi
@@ -50,8 +50,6 @@ run_step() {
 STEPS=(00 01 02 03 04 05 06 08 07)
 if [[ $# -gt 0 ]]; then
     STEPS=("$@")
-elif [[ "$ARCHSWITCH_PROFILE" == minimal ]]; then
-    STEPS=(00 01 02 03 04 05 06 07)
 fi
 
 for step in "${STEPS[@]}"; do
