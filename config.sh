@@ -13,6 +13,21 @@ KERNEL_EXTRACT_DIR="${BUILD_DIR}/kernel-extract"
 OUTPUT_DIR="${BUILD_DIR}/output"
 LOG_DIR="${BUILD_DIR}/logs"
 
+# Profili separati per non riutilizzare un rootfs desktop come minimale.
+ARCHSWITCH_PROFILE="${ARCHSWITCH_PROFILE:-desktop}"
+case "$ARCHSWITCH_PROFILE" in
+    desktop) ;;
+    minimal)
+        ROOTFS_DIR="${BUILD_DIR}/rootfs-minimal"
+        OUTPUT_DIR="${BUILD_DIR}/output-minimal"
+        LOG_DIR="${BUILD_DIR}/logs-minimal"
+        ;;
+    *)
+        echo "ERRORE: ARCHSWITCH_PROFILE deve essere desktop o minimal." >&2
+        exit 1
+        ;;
+esac
+
 # --- Sorgenti upstream ---
 # Tarball ufficiale Arch Linux ARM (generic aarch64).
 ALARM_ROOTFS_URL="http://os.archlinuxarm.org/os/ArchLinuxARM-aarch64-latest.tar.gz"
