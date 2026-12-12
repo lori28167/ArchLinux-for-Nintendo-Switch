@@ -266,7 +266,28 @@ installed either way).
 
 ## If something doesn't boot
 
-Since there's no way to test this on real hardware from here, if
-something doesn't boot: save a photo of the screen and/or any serial log
-and report back the exact error — from there we can fix the responsible
-script instead of rebuilding blind.
+The rootfs includes `/etc/switchroot_version.conf` from the same
+Switchroot release as the boot files. If you built before this was included,
+rerun steps `02 07` with the original archive URL, then install the matching
+rootfs and boot output together.
+
+Switchroot’s `4.9.140-l4t` kernel is below the minimum supported by
+[systemd 258 (Linux 5.4)](https://github.com/systemd/systemd/blob/v258/README)
+and [systemd 260 (Linux 5.10)](https://github.com/systemd/systemd/blob/v260/README).
+The build updates Arch Linux ARM packages from rolling repositories, so
+check the installed version in `build/logs/04_chroot_setup.log` or the
+rootfs package database. If the rootfs uses systemd 258 or later, it needs
+a compatible kernel before a successful boot can be expected.
+
+If the screen stays on `booting...`, mount the root partition on another Linux
+machine and read any journal written after the handoff:
+
+```bash
+sudo journalctl --root=/mnt/archswitch-root --list-boots
+sudo journalctl --root=/mnt/archswitch-root -b 0 --no-pager
+```
+
+If no boot was recorded, include any available serial console output in
+the report, along with the exact Switchroot archive, build profile and
+the last message shown. The `booting...` splash alone does not establish
+whether the kernel reached systemd.

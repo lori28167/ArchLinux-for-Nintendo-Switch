@@ -102,6 +102,16 @@ debugfs_rdump() {
     debugfs -R "rdump ${src} ${dst}" "$CONCAT_IMG" >/dev/null 2>&1
 }
 
+echo "==> Estrazione versione Switchroot per l'initramfs"
+VERSION_FILE="${KERNEL_EXTRACT_DIR}/switchroot_version.conf"
+rm -f "${VERSION_FILE}.part"
+debugfs -R "dump /etc/switchroot_version.conf \"${VERSION_FILE}.part\"" "$CONCAT_IMG"
+if [[ ! -s "${VERSION_FILE}.part" ]]; then
+    echo "ERRORE: /etc/switchroot_version.conf mancante o vuoto nell'immagine Switchroot." >&2
+    exit 1
+fi
+mv "${VERSION_FILE}.part" "$VERSION_FILE"
+
 KERNEL_VER=$(debugfs_ls /usr/lib/modules | awk '$NF ~ /^[0-9]/ {print $NF; exit}')
 if [[ -z "$KERNEL_VER" ]]; then
     echo "ERRORE: impossibile determinare la versione del kernel da /usr/lib/modules nell'immagine." >&2
