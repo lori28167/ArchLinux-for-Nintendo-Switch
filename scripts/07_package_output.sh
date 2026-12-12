@@ -15,6 +15,16 @@ if [[ "$(id -u)" -ne 0 ]]; then
     exit 1
 fi
 
+VERSION_FILE="${KERNEL_EXTRACT_DIR}/switchroot_version.conf"
+if [[ ! -s "$VERSION_FILE" ]]; then
+    echo "ERRORE: $VERSION_FILE mancante o vuoto. Riesegui 02_fetch_switchroot_kernel.sh." >&2
+    exit 1
+fi
+install -m 0644 "$VERSION_FILE" "${ROOTFS_DIR}/etc/switchroot_version.conf"
+
+# Conserva il journal sul rootfs per diagnosticare l'avvio da un altro host.
+mkdir -p "${ROOTFS_DIR}/var/log/journal"
+
 echo "==> Smontaggio pseudo-filesystem"
 for m in dev/pts dev proc sys; do
     umount -R "${ROOTFS_DIR:?}/$m" 2>/dev/null || true
