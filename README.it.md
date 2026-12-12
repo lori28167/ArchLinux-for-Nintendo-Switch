@@ -98,7 +98,14 @@ Switchroot, `03` bootstrap chroot, `04` userspace (Plasma), `05` kernel,
 `06` config Switch (fstab, joycond), `08` stack GPU, `07` impacchettamento
 finale (va per ultimo: include tutto quello installato negli step precedenti).
 
-Output in `build/output/`:
+Per un'immagine con sola console, esegui `ARCHSWITCH_PROFILE=minimal ./scripts/build.sh`.
+Il profilo installa `base`, sudo e NetworkManager, oltre ai moduli kernel e
+al firmware Switchroot. Salta Plasma, SDDM, la compilazione di joycond e lo
+stack NVIDIA userspace. Per preparare la scheda SD usa `build/output-minimal/`.
+I log sono in `build/logs-minimal/`. Specifica lo stesso profilo anche quando
+riesegui singoli step.
+
+Output in `build/output/` (desktop):
 
 ```
 output/

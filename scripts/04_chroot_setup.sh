@@ -19,6 +19,11 @@ if ! mountpoint -q "${ROOTFS_DIR}/proc" 2>/dev/null; then
     exit 1
 fi
 
+PACKAGES="base sudo networkmanager"
+if [[ "$ARCHSWITCH_PROFILE" == desktop ]]; then
+    PACKAGES="base-devel sudo networkmanager git mesa vulkan-icd-loader ${DE_PACKAGES}"
+fi
+
 INNER_SCRIPT="${ROOTFS_DIR}/root/archswitch-chroot-setup.sh"
 
 cat > "$INNER_SCRIPT" <<EOF_INNER
@@ -47,11 +52,8 @@ sed -i 's/^CheckSpace/#CheckSpace/' /etc/pacman.conf
 echo "==> [chroot] Aggiornamento sistema base"
 pacman -Syyu --noconfirm
 
-echo "==> [chroot] Installazione pacchetti desktop e supporto build"
-pacman -S --needed --noconfirm \\
-    base-devel sudo networkmanager git \\
-    mesa vulkan-icd-loader \\
-    ${DE_PACKAGES}
+echo "==> [chroot] Installazione pacchetti del profilo ${ARCHSWITCH_PROFILE}"
+pacman -S --needed --noconfirm ${PACKAGES}
 
 echo "==> [chroot] Hostname e locale"
 echo "${ARCHSWITCH_HOSTNAME}" > /etc/hostname
@@ -82,7 +84,11 @@ sed -i 's/^# %wheel ALL=(ALL:ALL) ALL/%wheel ALL=(ALL:ALL) ALL/' /etc/sudoers
 
 echo "==> [chroot] Abilitazione servizi di base"
 systemctl enable NetworkManager.service
-systemctl enable sddm.service
+if [[ "${ARCHSWITCH_PROFILE}" == desktop ]]; then
+    systemctl enable sddm.service
+else
+    systemctl set-default multi-user.target
+fi
 
 echo "==> [chroot] Setup completato."
 echo "    ATTENZIONE: password di default 'alarm'/'root', da cambiare al primo accesso."

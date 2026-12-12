@@ -21,6 +21,11 @@
 
 set -euo pipefail
 source "$(dirname "${BASH_SOURCE[0]}")/../config.sh"
+
+if [[ "$ARCHSWITCH_PROFILE" == minimal ]]; then
+    echo "ERRORE: lo stack GPU è disponibile solo per il profilo desktop." >&2
+    exit 1
+fi
 GPU_SRC="${KERNEL_EXTRACT_DIR}/gpu"
 
 if [[ "$(id -u)" -ne 0 ]]; then

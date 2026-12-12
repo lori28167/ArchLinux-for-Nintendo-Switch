@@ -102,7 +102,14 @@ kernel/GPU, `03` chroot bootstrap, `04` userspace (Plasma), `05` kernel,
 `06` Switch config (fstab, joycond), `08` GPU stack, `07` final packaging
 (runs last: it bundles everything installed by the previous steps).
 
-Output in `build/output/`:
+For a console-only image, run `ARCHSWITCH_PROFILE=minimal ./scripts/build.sh`.
+It installs Arch Linux ARM's `base`, sudo and NetworkManager, plus the
+Switchroot kernel modules and firmware. It skips Plasma, SDDM, the Joy-Con
+daemon build and the NVIDIA userspace stack. Use `build/output-minimal/`
+for the SD card instructions and `build/logs-minimal/` for the build logs.
+Set the same profile when rerunning individual steps.
+
+Output in `build/output/` (desktop):
 
 ```
 output/
