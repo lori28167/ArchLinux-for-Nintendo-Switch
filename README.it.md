@@ -265,3 +265,15 @@ Non potendo testare io stesso sull'hardware, se qualcosa non si avvia:
 salva una foto dello schermo/eventuale log seriale e riportami l'errore
 esatto — da lì correggiamo lo script responsabile invece di rifare la
 build alla cieca.
+
+### Blocco dopo la schermata `booting...`
+
+Il rootfs include `/etc/switchroot_version.conf` dalla stessa release dei
+file di avvio. Per aggiornare una build precedente, riesegui gli step `02 07`
+con l'URL originale e installa insieme il rootfs e i file di avvio risultanti.
+
+Il kernel Switchroot `4.9.140-l4t` è sotto il minimo supportato da
+[systemd 258](https://github.com/systemd/systemd/blob/v258/README).
+Controlla la versione installata in `build/logs/04_chroot_setup.log`.
+Per leggere il journal dalla scheda SD montata su un altro computer, consulta
+[le istruzioni di diagnostica](README.md#if-something-doesnt-boot).
